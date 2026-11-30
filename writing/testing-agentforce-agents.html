@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testing an Agentforce agent: Conversation Preview and Testing Center | Ambika Mishra</title>
+  <meta name="description" content="How to test an Agentforce agent by hand in Conversation Preview, then automate it in Testing Center with a CSV of test cases, with notes on cost, limits and security.">
+  <meta name="theme-color" content="#F4F7FB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312203A'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EAM%3C/text%3E%3C/svg%3E">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <nav class="nav" aria-label="Site">
+        <a href="../index.html">Home</a>
+        <a href="../index.html#notes">All notes</a>
+      </nav>
+      <button class="switch" id="theme-switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-label">Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <header class="page-head">
+        <a class="back" href="../index.html#notes">All notes</a>
+        <h1 class="post-title">Testing an Agentforce agent: Conversation Preview and Testing Center</h1>
+
+        <ul class="tags" aria-label="Topics">
+          <li><span class="tag"><span class="hash">#</span>agentforce</span></li>
+          <li><span class="tag"><span class="hash">#</span>testing</span></li>
+        </ul>
+
+        <p class="lead">
+          Two tools cover agent testing. Conversation Preview is for trying things by hand while you
+          build. Testing Center is for running the same checks again and again, from a file.
+        </p>
+      </header>
+
+      <h2>Manual testing with Conversation Preview</h2>
+      <p>
+        Conversation Preview lives inside Agentforce Builder. Type an utterance the way a user would,
+        read the reply, then look at how the agent got there: a summary of its reasoning and a trace of
+        each step it took. The newer builder also shows variable values as they change and how long each
+        step took, which helps when an agent feels slow.
+      </p>
+      <p>
+        Preview has two modes. <strong>Simulate</strong> checks the agent's configuration without
+        running actions, checking permissions or changing data. <strong>Live Test</strong> runs the
+        actions for real, so records change. Use Simulate for questions about instructions and routing,
+        and Live Test only where writing data is safe.
+      </p>
+      <p>
+        Start here, because you learn what the agent does before you write down what it should do. Do not
+        stay here: manual testing is slow, hard to repeat, and covers only the phrasings you happen to
+        try.
+      </p>
+
+      <h2>Automated testing with Testing Center</h2>
+      <p>
+        Testing Center runs a batch of test cases against an agent and reports what happened for each
+        one. The test cases live in a CSV file, and there are three ways to get one:
+      </p>
+      <ul>
+        <li>Download the template from the upload screen and fill it in.</li>
+        <li>Let Testing Center generate test cases from the agent's topics and actions. Start with 10 or 20, download the CSV, and review it against what the agent is meant to do.</li>
+        <li>Write your own, which is how you cover the cases that matter to your business.</li>
+      </ul>
+
+      <p>A custom test file has four columns, with one test case per row:</p>
+      <dl>
+        <dt>Utterance</dt>
+        <dd>What the user says.</dd>
+        <dt>Expected Topic</dt>
+        <dd>The topic the agent should pick. Newer screens and templates call topics subagents, so this column may be headed Expected Subagent.</dd>
+        <dt>Expected Actions</dt>
+        <dd>The actions the agent should run, written as a list.</dd>
+        <dt>Expected Response</dt>
+        <dd>The outcome you want, described in plain language.</dd>
+      </dl>
+
+<pre><code>Utterance,Expected Topic,Expected Actions,Expected Response
+"Which priority should this case have?",CasePriority,"['GetCaseDetails', 'RecommendPriority']","Recommends a priority and says why"</code></pre>
+      <p class="note">
+        The topic and action names are examples. Use the API names from your own agent, and wrap any
+        value that contains a comma in double quotes. Add one row per scenario, including requests the
+        agent should refuse or send elsewhere.
+      </p>
+
+      <p>
+        Upload the file, run the test suite, and open the results. You get an overall status, the
+        duration, and pass rates for topic, actions and response. Each row then shows expected against
+        actual, with a Pass or Fail for each of the three checks. The response is judged on meaning
+        against your plain-language expectation, so write expected responses as outcomes, not exact
+        wording.
+      </p>
+      <p>
+        When a row fails, go back to Conversation Preview, find out why, change the agent's instructions,
+        and run the suite again. For flows that run over several turns, Testing Center can also take the
+        conversation history as part of the test input.
+      </p>
+
+      <h2>Cost, limits and security</h2>
+      <p>
+        <strong>Cost.</strong> Tests are not free. Manual and automated tests consume requests and
+        credits the same way real usage does, and that includes sandboxes. Generating hundreds of test
+        cases and running them repeatedly adds up, so start small, run the full set when something
+        changes, and watch consumption in Digital Wallet.
+      </p>
+      <p>
+        <strong>Limits.</strong> A test can hold up to 1,000 test cases, and around 10 test jobs can run
+        at once. Salesforce's own pages give slightly different numbers and they change between
+        releases, so check the Considerations for Testing Center page before planning a large run.
+        Results can also change between runs of the same test, so repeat a failing case before treating
+        it as a regression.
+      </p>
+      <p>
+        <strong>Security.</strong> Testing can change CRM data, and Live Test runs actions for real, so
+        test in a sandbox and not in production. Use sandbox data that was set up for testing, and keep
+        real customer details out of utterances and expected responses, because the CSV is a plain file
+        that gets downloaded, edited and shared. Running tests does not need the System Administrator
+        profile: the Manage Agentforce Grids and Manage Agentforce Testing permissions can go on a
+        permission set for the people who run them.
+      </p>
+
+      <h2>The short version</h2>
+      <p>
+        Explore by hand in Conversation Preview, write down what you learned as test cases, run them in
+        Testing Center, and do all of it in a sandbox.
+      </p>
+
+      <h2>Sources</h2>
+      <ul class="sources">
+        <li><a href="https://trailhead.salesforce.com/content/learn/modules/agentforce-agent-testing/trust-your-agents">Trust Your Agents (Trailhead)</a></li>
+        <li><a href="https://trailhead.salesforce.com/content/learn/modules/new-agentforce-builder-quick-look/explore-the-new-agentforce-builder">Explore the New Agentforce Builder (Trailhead)</a></li>
+        <li><a href="https://trailhead.salesforce.com/content/learn/modules/agentforce-agent-testing/set-up-testing-criteria">Set Up Testing Criteria (Trailhead)</a></li>
+        <li><a href="https://trailhead.salesforce.com/content/learn/modules/agentforce-testing-tools-and-strategies/refine-your-agents-using-a-five-step-testing-strategy">Refine Your Agents Using a Five-Step Testing Strategy (Trailhead)</a></li>
+        <li><a href="https://developer.salesforce.com/docs/ai/agentforce/guide/testing-api-considerations.html">Considerations for the Testing API (Salesforce Developers)</a></li>
+        <li><a href="https://developer.salesforce.com/blogs/2025/11/automate-multi-turn-agent-testing-with-conversation-history-in-agentforce">Automate Multi-Turn Agent Testing with Conversation History (Salesforce Developers Blog)</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p>&copy; <span id="year">2026</span> Ambika Mishra</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>
+        <a href="https://github.com/ambi-ka23">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

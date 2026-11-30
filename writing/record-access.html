@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record access, explained the way I wish someone had explained it to me | Ambika Mishra</title>
+  <meta name="description" content="Object access decides what you can do. Record access decides what you can see. A one-page model of Salesforce's two access gates, and a procedure for debugging them.">
+  <meta name="theme-color" content="#F4F7FB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312203A'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EAM%3C/text%3E%3C/svg%3E">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <nav class="nav" aria-label="Site">
+        <a href="../index.html">Home</a>
+        <a href="../index.html#notes">All notes</a>
+      </nav>
+      <button class="switch" id="theme-switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-label">Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <header class="page-head">
+        <a class="back" href="../index.html#notes">All notes</a>
+        <h1 class="post-title">Record access, explained the way I wish someone had explained it to me</h1>
+
+        <ul class="tags" aria-label="Topics">
+          <li><span class="tag"><span class="hash">#</span>security</span></li>
+          <li><span class="tag"><span class="hash">#</span>sharing-model</span></li>
+        </ul>
+
+        <p class="byline">Ambika Mishra &middot; 2026 &middot; 7 min read</p>
+      </header>
+
+      <p>In six years of Salesforce work, the most common access bug I have debugged is not a bug at all. It is a mental-model problem: someone reaches for a permission set to make records visible, and it cannot ever do that job. I have seen it in tickets, in code reviews, and in interviews on both sides of the table.</p>
+
+      <p>This is the explanation I give teams when I set up the security layer of an org. It fits on one page, and once the model lands, record-access questions stop being guesswork and become a procedure.</p>
+
+      <h2>The one sentence that fixes everything</h2>
+
+      <p><mark>Object access decides what you can do. Record access decides what you can see.</mark> They are two different gates, controlled by two different toolboxes, and the tools from one box do not open the other gate. There are a few master keys that break this rule, and they get their own section below.</p>
+
+      <p class="aside">two gates, two toolboxes. that's the whole trick.</p>
+
+      <figure>
+        <img src="sketch-two-gates.svg" width="900" height="430" alt="Diagram: a door with a keycard reader labeled object access, leading to a room of filing cabinets with keys labeled record access">
+        <figcaption>The model in one picture. The door is one gate, the cabinets are another.</figcaption>
+      </figure>
+
+      <h2>Gate one: the door</h2>
+
+      <p>Imagine every object in your org is a room. The Cases room, the Opportunities room, the room for your custom object. To even step inside, you need a keycard. That keycard is <mark>object permission</mark>: Create, Read, Edit, Delete, granted by profiles and permission sets.</p>
+
+      <p>Field-level security is part of this same gate. Being in the room does not mean every drawer label is readable to you. FLS decides which fields you can see and edit once you are inside.</p>
+
+      <p>Here is the trap that catches teams most often. A permission set can hand someone a keycard to the room. Apart from the master keys covered below, it does not decide <em>which records inside the room</em> they see. If the org-wide default is Private and no sharing reaches the user, a permission set with full Read on the object produces exactly one thing: an empty list view. The user is standing in the room staring at locked cabinets.</p>
+
+      <h2>Gate two: the cabinets</h2>
+
+      <p>Inside the room, every record lives in a filing cabinet drawer, and drawers have their own keys. This is <mark>record access</mark>, and only four mechanisms hand out drawer keys:</p>
+
+      <div class="box">
+        <p class="box-title">The chain I recite before touching any org's sharing settings</p>
+        <ol>
+          <li>OWD sets the floor. Org-wide defaults are the starting lock on every drawer. Private means only the owner has a key.</li>
+          <li>The role hierarchy opens access vertically. Managers automatically get keys to their subordinates' drawers. One direction only, upward. Free, no configuration.</li>
+          <li>Sharing rules open access sideways, to teams the hierarchy can't reach: sibling branches, other departments. Owner-based or criteria-based, and they share only to roles and public groups, never to individual users.</li>
+          <li>Manual sharing and teams handle one-offs. Lending a single folder to a single person.</li>
+        </ol>
+      </div>
+
+      <p>Two details in that chain are where even experienced admins slip. First, sharing only ever opens drawers. There is no sharing mechanism that takes access away; the floor set by OWD is as locked as it gets. Second, the automatic upward grant has an exception: for custom objects there is a checkbox called <code>Grant Access Using Hierarchies</code>, on by default, and you can turn it off. For standard objects it is locked on. If an interviewer asks "does the manager always see the record," that checkbox is the answer they are fishing for.</p>
+
+      <h2>The master keys</h2>
+
+      <p>I said that no tool from one toolbox opens the other gate. There are a few exceptions, and they explain the cases where a user sees records that nothing in the sharing model accounts for. They are master keys: they skip the cabinets entirely.</p>
+
+      <ul>
+        <li><strong>View All and Modify All on an object.</strong> Set in a profile or permission set, they give access to every record of that one object, whatever the org-wide default and sharing say. Modify All adds edit and delete on all of them.</li>
+        <li><strong>View All Data and Modify All Data.</strong> The same idea across every object in the org. Keep these for admins and a short list of integration users.</li>
+        <li><strong>Apex that runs without sharing.</strong> Apex runs in system mode. A class declared <code>with sharing</code> follows the running user's record access, and one declared <code>without sharing</code> ignores it. If a class declares neither, what it does depends on how it was called, so declare it on purpose.</li>
+      </ul>
+
+      <p>So when a user sees more than the sharing model explains, look for a master key before you touch a sharing rule. Adding or removing rules will not change what a master key opens.</p>
+
+      <h2>The debugging procedure, in order</h2>
+
+      <p>When a user can't see a record, resist the urge to guess. Walk the gates in order:</p>
+
+      <ol>
+        <li>Door first: does their profile or a permission set give Read on the object at all?</li>
+        <li>Field gate: is FLS hiding what they think is missing?</li>
+        <li>Cabinets: who owns the record? Is the user above the owner in the role hierarchy, actually, not assumedly? Does any sharing rule cover them? Any manual share or team?</li>
+        <li>Fastest shortcut of all: the Sharing button on the record shows exactly why each user has the access they have.</li>
+      </ol>
+
+      <p>A guess can be wrong. A procedure never is.</p>
+
+      <h2>The opinion part</h2>
+
+      <p>I think the reason these two gates get confused so often is that the tooling names are actively unhelpful. "Permission set" sounds like it should control everything, and the sharing tools are scattered across three different Setup pages. If the platform called them "object keycards" and "drawer keys" nobody would ever mix them up. Until Salesforce hires me to rename things, the sentence at the top of this note will have to do.</p>
+
+      <p class="note">If you spot an error, tell me on <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>, I always prefer a correction over a blind spot.</p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p>&copy; <span id="year">2026</span> Ambika Mishra</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>
+        <a href="https://github.com/ambi-ka23">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

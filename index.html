@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambika Mishra | Senior Salesforce Consultant</title>
+  <meta name="description" content="Ambika Mishra, Senior Salesforce Consultant with 8+ years of experience on the Salesforce platform. Projects and notes on Apex, Lightning Web Components, Agentforce and integrations.">
+  <meta name="theme-color" content="#F4F7FB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312203A'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EAM%3C/text%3E%3C/svg%3E">
+
+  <!-- Apply the saved theme before first paint so the page never flashes the wrong colours. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <nav class="nav" aria-label="Sections">
+        <a href="#projects">Projects</a>
+        <a href="#notes">Notes</a>
+      </nav>
+      <button class="switch" id="theme-switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-label">Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="name">
+      <h1 id="name">Ambika Mishra</h1>
+      <p class="role">Senior Salesforce Consultant</p>
+      <p class="bio">
+        8+ years building on the Salesforce platform across Apex, Lightning Web Components and
+        integrations. Most recently I have been building Agentforce agents that work with live
+        Salesforce data. Projects and notes are below.
+      </p>
+
+      <ul class="certs" aria-label="Certifications">
+        <li>
+          <span class="mark earned" aria-hidden="true"></span>
+          <span>Salesforce Certified Platform Administrator</span>
+        </li>
+        <li>
+          <span class="mark earned" aria-hidden="true"></span>
+          <span>Salesforce Certified Platform Developer&nbsp;I</span>
+        </li>
+        <li>
+          <span class="mark pending" aria-hidden="true"></span>
+          <span>Salesforce Certified Agentforce Specialist <span class="status">In progress</span></span>
+        </li>
+      </ul>
+
+      <!-- Built by script.js from the data-tags on each project below. Click a tag to filter the projects. -->
+      <ul class="tags" id="skill-tags" aria-label="Filter projects by skill"></ul>
+    </section>
+
+    <section id="projects" aria-labelledby="h-projects">
+      <div class="head">
+        <h2 id="h-projects">Projects</h2>
+      </div>
+      <p class="desc">Each project opens a page with what it does, how it works, and the code.</p>
+
+      <p class="filter-note" id="filter-note" aria-live="polite" hidden></p>
+
+      <div class="projects" id="project-list">
+
+        <!-- To add a project: copy this whole <article>, change the link, name, tags and summary.
+             data-tags is a space-separated list; the tag buttons above the list update by themselves. -->
+        <article class="project" data-tags="agentforce prompt-builder lwc employee-agent record-page">
+          <h3><a href="projects/case-priority-advisor.html">Case Priority Advisor</a></h3>
+          <ul class="tags small" aria-label="Skills shown in this project">
+            <li><span class="tag"><span class="hash">#</span>agentforce</span></li>
+            <li><span class="tag"><span class="hash">#</span>prompt-builder</span></li>
+            <li><span class="tag"><span class="hash">#</span>lwc</span></li>
+            <li><span class="tag"><span class="hash">#</span>employee-agent</span></li>
+            <li><span class="tag"><span class="hash">#</span>record-page</span></li>
+          </ul>
+          <p>
+            Recommending a case priority with Agentforce: a Lightning web component on the case page, an
+            employee agent, and a Prompt Builder template that holds the priority rules. Work in progress.
+          </p>
+        </article>
+
+      </div>
+      <p class="empty none" hidden>No projects with this tag yet.</p>
+    </section>
+
+    <section id="notes" aria-labelledby="h-notes">
+      <div class="head">
+        <h2 id="h-notes">Notes from the org</h2>
+      </div>
+      <p class="desc">Things I worked out by doing them in an org, each tagged by topic.</p>
+      <div class="projects" id="post-list">
+        <article class="project" data-tags="agentforce data-cloud rag">
+          <h3><a href="writing/rag-in-agentforce.html">RAG in Agentforce: grounding an agent in your own documents</a></h3>
+          <ul class="tags small" aria-label="Topics">
+            <li><span class="tag"><span class="hash">#</span>agentforce</span></li>
+            <li><span class="tag"><span class="hash">#</span>data-cloud</span></li>
+            <li><span class="tag"><span class="hash">#</span>rag</span></li>
+          </ul>
+          <p>
+            How RAG works in Agentforce: a Data Library builds the search index and retriever, an
+            action brings them into the agent, and permissions decide who can use them. Worked through
+            with one document.
+          </p>
+        </article>
+
+        <article class="project" data-tags="security sharing-model">
+          <h3><a href="writing/record-access.html">Record access, explained the way I wish someone had explained it to me</a></h3>
+          <ul class="tags small" aria-label="Topics">
+            <li><span class="tag"><span class="hash">#</span>security</span></li>
+            <li><span class="tag"><span class="hash">#</span>sharing-model</span></li>
+          </ul>
+          <p>
+            Object access decides what you can do. Record access decides what you can see. A one-page
+            model of the two gates, and the order to check them when a user can't see a record.
+          </p>
+        </article>
+
+        <article class="project" data-tags="agentforce testing">
+          <h3><a href="writing/testing-agentforce-agents.html">Testing an Agentforce agent: Conversation Preview and Testing Center</a></h3>
+          <ul class="tags small" aria-label="Topics">
+            <li><span class="tag"><span class="hash">#</span>agentforce</span></li>
+            <li><span class="tag"><span class="hash">#</span>testing</span></li>
+          </ul>
+          <p>
+            Try an agent by hand in Conversation Preview, then repeat the checks from a CSV in Testing
+            Center, with notes on cost, limits and security.
+          </p>
+        </article>
+      </div>
+      <p class="empty none" hidden>No notes with this tag yet.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p>&copy; <span id="year">2026</span> Ambika Mishra</p>
+      <p class="links">
+        <!-- Replace the LinkedIn placeholder with your real profile link before publishing. -->
+        <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>
+        <a href="https://github.com/ambi-ka23">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
