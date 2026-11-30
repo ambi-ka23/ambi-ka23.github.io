@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" font-family="'Comic Sans MS','Segoe Print','Bradley Hand',cursive">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1B4FD8"/>
+    </marker>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E86A5E"/>
+    </marker>
+  </defs>
+  <rect width="900" height="540" fill="#FFFFFF"/>
+
+  <!-- Lane A: a person asks from the case page -->
+  <text x="40" y="44" font-size="20" fill="#1B4FD8">path 1: a person asks from the case page</text>
+
+  <g stroke="#1F2933" stroke-width="3" fill="none">
+    <rect x="40" y="62" width="200" height="90" rx="8" transform="rotate(-0.5 140 107)"/>
+    <rect x="350" y="62" width="200" height="90" rx="8" transform="rotate(0.5 450 107)"/>
+    <rect x="660" y="62" width="200" height="90" rx="8" transform="rotate(-0.4 760 107)"/>
+  </g>
+  <g text-anchor="middle" fill="#1F2933" font-size="19">
+    <text x="140" y="102">Case page</text>
+    <text x="450" y="102">LWC</text>
+    <text x="760" y="102">Employee agent</text>
+  </g>
+  <g text-anchor="middle" fill="#5B6470" font-size="14">
+    <text x="140" y="128">clicks Recommend priority</text>
+    <text x="450" y="128">sends subject + description</text>
+    <text x="760" y="128">Recommend Priority action</text>
+  </g>
+  <path d="M 246 107 L 344 107" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M 556 107 L 654 107" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+
+  <!-- agent calls the template -->
+  <path d="M 760 160 L 760 270 L 558 270" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+  <text x="772" y="214" font-size="14" fill="#1B4FD8">calls</text>
+
+  <!-- Shared prompt template -->
+  <rect x="350" y="228" width="200" height="100" rx="8" fill="#FFE977" stroke="#1F2933" stroke-width="3" transform="rotate(-0.4 450 278)"/>
+  <g text-anchor="middle" fill="#1F2933" font-size="19">
+    <text x="450" y="268">Prompt template</text>
+  </g>
+  <g text-anchor="middle" fill="#5B6470" font-size="14">
+    <text x="450" y="292">the priority rules live here</text>
+    <text x="450" y="312">answers High, Medium or Low</text>
+  </g>
+
+  <!-- template answer back to the panel -->
+  <path d="M 344 270 L 246 270" stroke="#E86A5E" stroke-width="3.5" fill="none" stroke-dasharray="8 6" marker-end="url(#arr2)"/>
+  <rect x="40" y="228" width="200" height="100" rx="8" fill="none" stroke="#1F2933" stroke-width="3" transform="rotate(0.5 140 278)"/>
+  <g text-anchor="middle" fill="#1F2933" font-size="19">
+    <text x="140" y="268">Agentforce panel</text>
+  </g>
+  <g text-anchor="middle" fill="#5B6470" font-size="14">
+    <text x="140" y="292">shows the answer</text>
+    <text x="140" y="312">the case is not changed</text>
+  </g>
+
+  <!-- Lane B: the case saves with Not Sure -->
+  <text x="40" y="388" font-size="20" fill="#1B4FD8">path 2: automatic, nobody clicks</text>
+
+  <g stroke="#1F2933" stroke-width="3" fill="none">
+    <rect x="40" y="410" width="200" height="100" rx="8" transform="rotate(0.5 140 460)"/>
+    <rect x="350" y="410" width="200" height="100" rx="8" transform="rotate(-0.5 450 460)"/>
+    <rect x="660" y="410" width="200" height="100" rx="8" transform="rotate(0.4 760 460)"/>
+  </g>
+  <g text-anchor="middle" fill="#1F2933" font-size="19">
+    <text x="140" y="450">Case saved</text>
+    <text x="450" y="450">Record-triggered Flow</text>
+    <text x="760" y="450">Decision, then update</text>
+  </g>
+  <g text-anchor="middle" fill="#5B6470" font-size="14">
+    <text x="140" y="476">Priority = Not Sure</text>
+    <text x="450" y="476">runs asynchronously</text>
+    <text x="760" y="476">only High, Medium or Low</text>
+    <text x="760" y="496">is written to Priority</text>
+  </g>
+  <path d="M 246 460 L 344 460" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M 556 460 L 654 460" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+
+  <!-- Flow calls the template -->
+  <path d="M 450 404 L 450 338" stroke="#1B4FD8" stroke-width="3.5" fill="none" marker-end="url(#arr)"/>
+  <text x="464" y="378" font-size="14" fill="#1B4FD8">calls</text>
+</svg>

@@ -674,3 +674,7 @@ button.tag[aria-pressed="true"] .hash { color: var(--marker); }
 }
 
 .post figure[hidden] { display: none; }
+
+.diagram { margin: 1.5rem 0; }
+.diagram img { display:block; width:100%; height:auto; background:#fff; border:1.5px solid var(--ink); border-radius:10px; }
+.diagram figcaption { margin-top:0.6rem; font-size:0.92rem; color:var(--ink-soft); }

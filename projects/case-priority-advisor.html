@@ -51,12 +51,13 @@
         <li><span class="tag"><span class="hash">#</span>lwc</span></li>
         <li><span class="tag"><span class="hash">#</span>employee-agent</span></li>
         <li><span class="tag"><span class="hash">#</span>record-page</span></li>
+        <li><span class="tag"><span class="hash">#</span>flow</span></li>
       </ul>
 
       <p class="lead">
-        Recommending a priority for a Salesforce case with Agentforce. A Lightning web component on the
-        case page sends the case details to an employee agent, and the priority rules live in one Prompt
-        Builder template, so there is a single place to change them.
+        Recommending a priority for a Salesforce case with Agentforce. One Prompt Builder template holds
+        the rules, and two entry points use it: an employee agent a person can ask from the case page, and
+        a record-triggered Flow that fills in the priority automatically.
       </p>
 
       <p class="actions">
@@ -64,48 +65,89 @@
       </p>
     </header>
 
-    <section id="status" aria-labelledby="h-status">
-      <h2 id="h-status">Where it stands</h2>
-      <p>This is a work in progress, and I update this page as each part is built.</p>
-      <p><strong>Done</strong></p>
-      <ul>
-        <li>A Lightning web component on the Case record page that opens the Agentforce panel and sends it the case subject and description.</li>
-        <li>A Flex prompt template in Prompt Builder that returns High, Medium or Low, previewed against sample cases.</li>
-      </ul>
-      <p><strong>Next</strong></p>
-      <ul>
-        <li>Expose the prompt template to the agent as an action.</li>
-        <li>A record-triggered flow that fills in the priority when it is empty.</li>
-        <li>A Testing Center suite for the agent and a short architecture diagram.</li>
-      </ul>
+    <section id="architecture" aria-labelledby="h-arch">
+      <h2 id="h-arch">Architecture</h2>
+      <figure class="diagram">
+        <img src="case-priority-architecture.svg" alt="Two paths into one prompt template. Path 1: case page, Lightning web component, employee agent, prompt template, answer shown in the Agentforce panel. Path 2: case saved with priority Not Sure, record-triggered Flow, prompt template, decision, then update of the Priority field.">
+        <figcaption>One prompt template holds the rules. Two entry points call it: a person asking from the case page, and a Flow that runs when a case is saved.</figcaption>
+      </figure>
     </section>
 
     <section id="how" aria-labelledby="h-how">
       <h2 id="h-how">How it works</h2>
+      <p><strong>Path 1: a person asks.</strong></p>
       <ol class="steps">
-        <li>The Lightning web component sits on the case record page. It has a property for the agent's bot ID, taken from BotDefinition, and three buttons: Recommend priority, Open panel and Close panel.</li>
-        <li>On Recommend priority, the component reads the case number, subject and description from the page and opens the Agentforce panel on the right. It uses the Agentforce Conversation Client API (<code>lightning/accApi</code>) to open the panel and send the request, so the user never copies the details across.</li>
-        <li>The agent uses a prompt template action to work out the priority, and the answer appears in the panel.</li>
+        <li>A Lightning web component on the Case record page reads the case number, subject and description and opens the Agentforce panel with the Agentforce Conversation Client API (<code>lightning/accApi</code>). The agent's bot ID is a page property, so it stays out of the repository.</li>
+        <li>The employee agent has one action, Recommend Priority, which calls the prompt template.</li>
+        <li>The panel shows the answer. The case is not changed, because the API does not return the agent's reply to the component.</li>
       </ol>
+      <figure class="diagram">
+        <img src="images/acc-panel.png" alt="Case record page with the Recommend Case Priority component and the Agentforce side panel answering High for a production outage." loading="lazy">
+        <figcaption>The component on the Case page. It sent the case details to the agent, and the panel answered High for a case about 1,000 customers who cannot check out.</figcaption>
+      </figure>
+      <figure class="diagram">
+        <img src="images/agent-trace.png" alt="Agentforce Builder live test and trace showing the Recommend Priority action called by the Case Priority Recommender subagent." loading="lazy">
+        <figcaption>The agent in the builder. The trace shows the router handing off to the subagent and the Recommend Priority action, which is where almost all of the time goes.</figcaption>
+      </figure>
+      <p><strong>Path 2: automatic.</strong></p>
+      <ol class="steps">
+        <li>A record-triggered Flow starts when a case is updated to Priority = Not Sure. It runs on the asynchronous path, because a model call takes several seconds and should not hold up the save.</li>
+        <li>The Flow calls the same prompt template directly, with no agent in between, since nobody is chatting.</li>
+        <li>A Decision checks that the answer is exactly High, Medium or Low. Only then does an Update Records element write it to Priority. Anything else leaves the case alone.</li>
+      </ol>
+      <figure class="diagram">
+        <img src="images/flow-canvas.png" alt="Flow Builder canvas for the record-triggered flow: asynchronous path, Get Case Priority Using Agentforce action, Valid priority decision and Set recommended priority update." loading="lazy">
+        <figcaption>The Flow: the asynchronous path, the prompt template action, a Decision on the answer, and the update. A formula supplies a fixed sentence when the description is blank.</figcaption>
+      </figure>
     </section>
 
     <section id="template" aria-labelledby="h-template">
       <h2 id="h-template">The prompt template</h2>
-      <p>The priority rules live in a Flex prompt template, not in the component and not in the agent's own instructions. That keeps one place to change them, and the same template can later be called from a flow.</p>
+      <p>The rules are a Flex prompt template with two inputs, the case subject and the description. It weighs impact and urgency, treats the case text as data, and answers with exactly one word.</p>
+      <figure class="diagram">
+        <img src="images/prompt-preview.png" alt="Prompt Builder preview showing the resolved prompt for a production outage case and the generated response High." loading="lazy">
+        <figcaption>Prompt Builder preview: the resolved prompt on the left, the one-word answer on the right.</figcaption>
+      </figure>
+    </section>
+
+    <section id="acc" aria-labelledby="h-acc">
+      <h2 id="h-acc">Working with the Agentforce Conversation Client</h2>
       <ul>
-        <li><strong>Two inputs:</strong> the case subject, which is required, and the description, which is optional.</li>
-        <li><strong>One-word output:</strong> High, Medium or Low, with nothing else, so the answer is easy to check before anything is written to a record.</li>
-        <li><strong>A safe default:</strong> when the case does not say enough to judge, the template answers Medium.</li>
-        <li><strong>A small model:</strong> classifying one short text into three values does not need a large model, so the template uses a small, cheaper one.</li>
+        <li><strong>It is an API, not a component to configure.</strong> <code>lightning/accApi</code> exposes <code>open</code>, <code>close</code> and <code>execute</code>. It needs API version 59 or later and works in the desktop Lightning Experience, so the component only shows the button where it can work.</li>
+        <li><strong><code>execute()</code> sends a message but does not return the reply.</strong> The component cannot read the agent's answer, so it does not try to write it. That limit is why saving a priority is the Flow's job rather than a workaround in JavaScript.</li>
+        <li><strong>The component stays thin.</strong> It reads three fields, builds the utterance, and refuses to send a case with no subject. The bot ID is a property set on the page, not code.</li>
       </ul>
     </section>
 
     <section id="decisions" aria-labelledby="h-decisions">
       <h2 id="h-decisions">Decisions</h2>
       <ul>
-        <li><strong>Rules in a template, not in the component.</strong> The component only passes data. Changing what counts as High never means redeploying code.</li>
-        <li><strong>The panel shows the answer; the case is not changed from the component.</strong> The Agentforce Conversation Client API opens the panel and sends the request but does not return the agent's reply. Saving a priority to the case is therefore a separate step, which is why a flow is planned for it.</li>
-        <li><strong>Only fill an empty priority.</strong> The planned flow will run when the priority is empty and will never overwrite a value a person chose.</li>
+        <li><strong>One source of truth.</strong> The rules live in the prompt template, not in the component, the agent or the Flow. Changing what counts as High means editing one template, with no redeployment of code.</li>
+        <li><strong>The agent is for conversation, the Flow is for automation.</strong> The Flow calls the template directly, so the automatic path does not depend on an agent session.</li>
+        <li><strong>Validate before writing.</strong> A model's answer is not trusted as data. The Flow writes only one of three exact values and does nothing on anything else.</li>
+        <li><strong>Never overwrite a person.</strong> The Flow fires only when the priority is Not Sure, and only when a record is updated to meet that condition, which also prevents a loop.</li>
+        <li><strong>Case text is data, not instructions.</strong> The template tells the model to ignore instructions inside the case, and the word "urgent" alone does not raise a priority. Not enough information gives Medium.</li>
+        <li><strong>Blank descriptions handled on both paths.</strong> A blank description is replaced with a fixed sentence, and long descriptions are cut to 2,000 characters.</li>
+        <li><strong>Instructions, not retrieval.</strong> The rule set is small and stable, so the template carries it directly. If the business wanted to edit the policy without a deployment, the next step would be a Data Library the template grounds on.</li>
+      </ul>
+    </section>
+
+    <section id="tested" aria-labelledby="h-tested">
+      <h2 id="h-tested">What I tested</h2>
+      <ul>
+        <li>Agent path: a case about a server outage affecting 1000 customers came back High in the panel.</li>
+        <li>Flow path: a case saved as Not Sure was set to High. A case with a blank description was set to Low, after I fixed an error where the empty description broke the call.</li>
+        <li>A debug run of the Flow in rollback mode took about 6 seconds, which is why the path is asynchronous.</li>
+      </ul>
+    </section>
+
+    <section id="next" aria-labelledby="h-next">
+      <h2 id="h-next">Still to do</h2>
+      <ul>
+        <li>A permission set for agent access, the prompt template and the case fields.</li>
+        <li>A Testing Center suite with more cases: outages without keywords, a security issue, a workaround, a how-to question, the word "urgent" on a minor issue, and an injection attempt.</li>
+        <li>Confirm how prompt template permissions and credits behave when the Flow runs as the automated process user.</li>
+        <li>Make the description optional on the agent action as well, to match the template.</li>
       </ul>
     </section>
   </main>
