@@ -60,6 +60,8 @@
         a record-triggered Flow that fills in the priority automatically.
       </p>
 
+      <p class="lead-link">New to the Agentforce Conversation Client? <a href="../writing/agentforce-conversation-client.html">Read my notes on it</a>. This project is the working example.</p>
+
       <p class="actions">
         <a class="btn" href="https://github.com/ambi-ka23/case-priority-advisor">View code on GitHub</a>
       </p>
@@ -81,12 +83,12 @@
         <li>The employee agent has one action, Recommend Priority, which calls the prompt template.</li>
         <li>The panel shows the answer. The case is not changed, because the API does not return the agent's reply to the component.</li>
       </ol>
-      <figure class="diagram">
-        <img src="images/acc-panel.png" alt="Case record page with the Recommend Case Priority component and the Agentforce side panel answering High for a production outage." loading="lazy">
+      <figure class="diagram shot">
+        <a href="images/acc-panel.png"><img src="images/acc-panel.png" alt="Case record page with the Recommend Case Priority component and the Agentforce side panel answering High for a production outage." loading="lazy"></a>
         <figcaption>The component on the Case page. It sent the case details to the agent, and the panel answered High for a case about 1,000 customers who cannot check out.</figcaption>
       </figure>
-      <figure class="diagram">
-        <img src="images/agent-trace.png" alt="Agentforce Builder live test and trace showing the Recommend Priority action called by the Case Priority Recommender subagent." loading="lazy">
+      <figure class="diagram shot">
+        <a href="images/agent-trace.png"><img src="images/agent-trace.png" alt="Agentforce Builder live test and trace showing the Recommend Priority action called by the Case Priority Recommender subagent." loading="lazy"></a>
         <figcaption>The agent in the builder. The trace shows the router handing off to the subagent and the Recommend Priority action, which is where almost all of the time goes.</figcaption>
       </figure>
       <p><strong>Path 2: automatic.</strong></p>
@@ -95,8 +97,8 @@
         <li>The Flow calls the same prompt template directly, with no agent in between, since nobody is chatting.</li>
         <li>A Decision checks that the answer is exactly High, Medium or Low. Only then does an Update Records element write it to Priority. Anything else leaves the case alone.</li>
       </ol>
-      <figure class="diagram">
-        <img src="images/flow-canvas.png" alt="Flow Builder canvas for the record-triggered flow: asynchronous path, Get Case Priority Using Agentforce action, Valid priority decision and Set recommended priority update." loading="lazy">
+      <figure class="diagram shot">
+        <a href="images/flow-canvas.png"><img src="images/flow-canvas.png" alt="Flow Builder canvas for the record-triggered flow: asynchronous path, Get Case Priority Using Agentforce action, Valid priority decision and Set recommended priority update." loading="lazy"></a>
         <figcaption>The Flow: the asynchronous path, the prompt template action, a Decision on the answer, and the update. A formula supplies a fixed sentence when the description is blank.</figcaption>
       </figure>
     </section>
@@ -104,8 +106,8 @@
     <section id="template" aria-labelledby="h-template">
       <h2 id="h-template">The prompt template</h2>
       <p>The rules are a Flex prompt template with two inputs, the case subject and the description. It weighs impact and urgency, treats the case text as data, and answers with exactly one word.</p>
-      <figure class="diagram">
-        <img src="images/prompt-preview.png" alt="Prompt Builder preview showing the resolved prompt for a production outage case and the generated response High." loading="lazy">
+      <figure class="diagram shot">
+        <a href="images/prompt-preview.png"><img src="images/prompt-preview.png" alt="Prompt Builder preview showing the resolved prompt for a production outage case and the generated response High." loading="lazy"></a>
         <figcaption>Prompt Builder preview: the resolved prompt on the left, the one-word answer on the right.</figcaption>
       </figure>
     </section>
