@@ -705,3 +705,22 @@ button.tag[aria-pressed="true"] .hash { color: var(--marker); }
   border-radius: 6px;
 }
 .lead-link a { font-weight: 700; }
+
+/* Notes: comparison tables */
+.post .table-wrap { margin: 1.25rem 0 1.5rem; overflow-x: auto; }
+.post table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.post th, .post td {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.post th { font-family: var(--display); font-weight: 700; border-bottom: 2px solid var(--ink); }
+.post td:first-child { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.post .file-label { margin: 1.4rem 0 -0.5rem; font-family: var(--display); font-weight: 600; font-size: 0.95rem; }

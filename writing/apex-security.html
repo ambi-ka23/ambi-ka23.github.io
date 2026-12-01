@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apex security in 2026: user mode, sharing and what changed in API 67 | Ambika Mishra</title>
+  <meta name="description" content="How Apex enforces object permissions, field-level security and sharing, and what changed in Summer 26, with a test you can run.">
+  <meta name="theme-color" content="#F4F7FB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312203A'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EAM%3C/text%3E%3C/svg%3E">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <nav class="nav" aria-label="Site">
+        <a href="../index.html">Home</a>
+        <a href="../index.html#notes">All notes</a>
+      </nav>
+      <button class="switch" id="theme-switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-label">Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <header class="page-head">
+        <a class="back" href="../index.html#notes">All notes</a>
+        <h1 class="post-title">Apex security in 2026: user mode, sharing and what changed in API 67</h1>
+        <ul class="tags" aria-label="Topics">
+          <li><span class="tag"><span class="hash">#</span>apex</span></li>
+          <li><span class="tag"><span class="hash">#</span>security</span></li>
+        </ul>
+        <p class="byline">Ambika Mishra &middot; 2026 &middot; 9 min read</p>
+      </header>
+
+      <p>For most of Apex's history, code ran with more access than the person using it unless the developer added checks. Summer '26 reverses that default for code compiled at API version 67.0 or later. Most tutorials still describe the old behaviour, so this note starts with the model and then shows what changed. It pairs with my note on <a href="record-access.html">record access</a>, which covers the same ideas from the declarative side.</p>
+
+      <h2>Two separate questions</h2>
+      <p>Every database operation answers two questions. The first is <strong>what the user may do</strong>: object permissions and field-level security. The second is <strong>which records the user may see</strong>: sharing. They are controlled by different things, and mixing them up is the usual source of confusion.</p>
+      <ul>
+        <li><strong>Access mode</strong> (user or system) decides whether object permissions and field-level security are applied.</li>
+        <li><strong>Sharing keywords</strong> on the class decide whether sharing rules are applied when the operation runs in system mode.</li>
+        <li>An operation in <strong>user mode</strong> always applies the user's sharing rules, object permissions and field-level security, whatever the class keyword says.</li>
+      </ul>
+
+      <h2>What changed in API 67 (Summer '26)</h2>
+      <ul>
+        <li>SOQL, SOSL, DML and Database methods run in <strong>user mode by default</strong>. In API 66 and earlier, system mode was the default.</li>
+        <li>A class with no sharing declaration runs as <strong>with sharing</strong>.</li>
+        <li><strong>Triggers always run in system mode.</strong> The handler classes a trigger calls are affected by the new defaults if they lack an explicit sharing declaration.</li>
+      </ul>
+      <p>The same source code can therefore behave differently depending on the API version it was saved at. Salesforce recommends declaring a keyword on every class and setting the access mode explicitly on database operations, so the intent stays clear whatever the version. Old tutorials also recommend <code>WITH SECURITY_ENFORCED</code>. Salesforce recommends <code>WITH USER_MODE</code> instead, which covers sharing, polymorphic fields and the whole query, not only the <code>SELECT</code> list. Write-ups on API 67 report that <code>WITH SECURITY_ENFORCED</code> no longer compiles, so check the release notes before you upgrade an older class.</p>
+
+      <h2>The tools, and what each one enforces</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>with sharing</td><td>Applies sharing rules to operations that run in system mode.</td></tr>
+            <tr><td>without sharing</td><td>Skips sharing rules for system-mode operations. Use it deliberately and in as small a class as possible.</td></tr>
+            <tr><td>inherited sharing</td><td>Uses the sharing mode of the caller, and runs as with sharing at the entry point.</td></tr>
+            <tr><td>WITH USER_MODE, as user, AccessLevel.USER_MODE</td><td>Applies sharing, object permissions and field-level security of the running user.</td></tr>
+            <tr><td>WITH SYSTEM_MODE, as system, AccessLevel.SYSTEM_MODE</td><td>Ignores object permissions and field-level security. The class keyword decides sharing.</td></tr>
+            <tr><td>Security.stripInaccessible</td><td>Removes the fields a user cannot access from a set of records, so you can return or save what is left instead of failing.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>See it run</h2>
+      <p>Two small classes and a test. The first queries in user mode. The second is the one deliberate elevation, kept in its own class so a reviewer can find it.</p>
+      <p class="file-label">ApexSecurityDemo.cls</p>
+<pre><code>public with sharing class ApexSecurityDemo {
+
+    // User mode: enforces the running user&#x27;s object permissions, field-level
+    // security and sharing rules. Throws a SecurityException if object access is missing.
+    public static Integer countAccountsInUserMode() {
+        return [SELECT COUNT() FROM Account WITH USER_MODE];
+    }
+}</code></pre>
+<p class="file-label">ElevatedQuery.cls</p>
+<pre><code>// Deliberate elevation, kept in one small class so a reviewer can find it.
+public without sharing class ElevatedQuery {
+
+    public static Integer countAccounts() {
+        return [SELECT COUNT() FROM Account WITH SYSTEM_MODE];
+    }
+}</code></pre>
+<p class="file-label">ApexSecurityDemoTest.cls</p>
+<pre><code>@IsTest
+private class ApexSecurityDemoTest {
+
+    @TestSetup
+    static void setup() {
+        insert new Account(Name = &#x27;Demo Account&#x27;);
+    }
+
+    private static User restrictedUser() {
+        Profile p = [SELECT Id FROM Profile WHERE Name = &#x27;Minimum Access - Salesforce&#x27; LIMIT 1];
+        String uniq = String.valueOf(Datetime.now().getTime());
+        return new User(
+            Alias = &#x27;restr&#x27;,
+            LastName = &#x27;Restricted&#x27;,
+            Email = &#x27;restricted&#x27; + uniq + &#x27;@example.com&#x27;,
+            Username = &#x27;restricted&#x27; + uniq + &#x27;@example.com&#x27;,
+            ProfileId = p.Id,
+            TimeZoneSidKey = &#x27;America/New_York&#x27;,
+            LocaleSidKey = &#x27;en_US&#x27;,
+            EmailEncodingKey = &#x27;UTF-8&#x27;,
+            LanguageLocaleKey = &#x27;en_US&#x27;
+        );
+    }
+
+    @IsTest
+    static void userModeBlocksWhatSystemModeAllows() {
+        User u = restrictedUser();
+        insert u;
+
+        System.runAs(u) {
+            // Explicit system mode in an isolated class ignores the user&#x27;s object access.
+            Assert.areEqual(1, ElevatedQuery.countAccounts(), &#x27;System mode should see the account&#x27;);
+
+            // User mode applies the restricted user&#x27;s permissions and throws.
+            try {
+                ApexSecurityDemo.countAccountsInUserMode();
+                Assert.fail(&#x27;Expected a SecurityException because the user has no Account access&#x27;);
+            } catch (System.SecurityException e) {
+                System.debug(LoggingLevel.INFO, &#x27;user mode blocked the query: &#x27; + e.getMessage());
+            }
+        }
+    }
+}</code></pre>
+
+      <p>The test runs as a user on the Minimum Access profile, who has no access to Account. The system-mode query still finds the record, and the user-mode query throws. The exception type matters. I first wrote the test to catch a <code>QueryException</code>, and it failed. Missing object access throws a <code>System.SecurityException</code>; a <code>QueryException</code> is what you get for field-level access errors, and it exposes <code>getInaccessibleFields()</code> to list them.</p>
+
+      <figure class="diagram shot">
+        <img src="images/apex-security-test.png" alt="Terminal output showing the ApexSecurityDemoTest test passing." loading="lazy">
+        <figcaption>The test passing after the exception type was corrected. The highlighted row is the test, run as the restricted user.</figcaption>
+      </figure>
+
+      <h2>Rules I would put in a code review</h2>
+      <ul>
+        <li><strong>Declare a sharing keyword on every class.</strong> Do not rely on the version default.</li>
+        <li><strong>Query in user mode in anything a user can reach</strong>, such as <code>@AuraEnabled</code> methods, invocable actions and REST endpoints.</li>
+        <li><strong>Elevate narrowly.</strong> A system-mode query belongs in a small, named class with a comment saying why, not scattered through a service.</li>
+        <li><strong>Give trigger handlers an explicit keyword.</strong> The trigger itself always runs in system mode.</li>
+        <li><strong>Use <code>stripInaccessible</code> when partial data is acceptable</strong>, for example to sanitise records before returning them to a component.</li>
+        <li><strong>Test as a real restricted user</strong> with <code>System.runAs</code>. A test that only runs as an administrator proves nothing about access.</li>
+      </ul>
+
+      <h2>Before you raise an API version</h2>
+      <p>Audit the classes that have no sharing keyword and any code that assumed system mode. After the change, a query can return fewer rows or fewer fields than before, or throw an access error, and no deployment check will warn you. Run the tests as restricted users first.</p>
+
+      <h2>Sources</h2>
+      <ul class="sources">
+        <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/pages/apex_classes_enforce_usermode.htm">Set an Access Mode for Database Operations, Apex Developer Guide</a></li>
+        <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_security_sharing_chapter.htm">Apex Security and Sharing, Apex Developer Guide</a></li>
+        <li><a href="https://www.salesforce.com/blog/summer-26-release-architect-highlights/">Summer '26 Release Architect Highlights</a></li>
+        <li><a href="https://developer.salesforce.com/docs/platform/secure-coding/guide/secure-coding-access-control-protect-from-crud-fls-vulnerabilities.html">Protect Your Application from CRUD/FLS Vulnerabilities, Secure Coding Guide</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p>&copy; <span id="year">2026</span> Ambika Mishra</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>
+        <a href="https://github.com/ambi-ka23">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

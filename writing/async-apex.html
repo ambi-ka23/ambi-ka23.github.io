@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choosing async Apex: Future, Queueable, Batch or Schedulable | Ambika Mishra</title>
+  <meta name="description" content="A decision guide to the four kinds of asynchronous Apex, with current limits and a runnable example.">
+  <meta name="theme-color" content="#F4F7FB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312203A'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EAM%3C/text%3E%3C/svg%3E">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <nav class="nav" aria-label="Site">
+        <a href="../index.html">Home</a>
+        <a href="../index.html#notes">All notes</a>
+      </nav>
+      <button class="switch" id="theme-switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-label">Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <header class="page-head">
+        <a class="back" href="../index.html#notes">All notes</a>
+        <h1 class="post-title">Choosing async Apex: Future, Queueable, Batch or Schedulable</h1>
+        <ul class="tags" aria-label="Topics">
+          <li><span class="tag"><span class="hash">#</span>apex</span></li>
+          <li><span class="tag"><span class="hash">#</span>async</span></li>
+        </ul>
+        <p class="byline">Ambika Mishra &middot; 2026 &middot; 8 min read</p>
+      </header>
+
+      <p>Apex has four ways to run work outside the user's transaction. They overlap, which is why the choice is often made out of habit. Three questions settle it in most cases: how much data is involved, whether the work needs state, chaining or failure handling, and whether it is triggered by an event or by the clock.</p>
+
+      <div class="box">
+        <p class="box-title">The short version</p>
+        <ol>
+          <li>Default to <strong>Queueable</strong>. Salesforce itself recommends it over future methods for the same use cases.</li>
+          <li>Use <strong>Batch</strong> when the data volume is the problem, because each chunk gets its own set of limits.</li>
+          <li>Use <strong>Schedulable</strong> only to start work at a time. It should hand the work to a Batch or a Queueable.</li>
+          <li>Keep <strong>@future</strong> for simple, legacy fire-and-forget calls with primitive arguments.</li>
+        </ol>
+      </div>
+
+      <h2>The four tools side by side</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tool</th><th>Use it when</th><th>Watch for</th></tr></thead>
+          <tbody>
+            <tr><td>@future</td><td>A simple call you can forget about, such as a callout after DML.</td><td>Primitive arguments only. It returns nothing, so there is no job to follow, and one future method cannot call another. Up to 50 per transaction, and none from a batch or another future method.</td></tr>
+            <tr><td>Queueable</td><td>You need complex types, a job ID, chaining or a failure hook.</td><td>Up to 50 jobs can be enqueued from a synchronous transaction, but only 1 from an asynchronous one, so chains are sequential.</td></tr>
+            <tr><td>Batch</td><td>Data volumes that would break a single transaction.</td><td>A query locator can return up to 50 million rows. At most 5 jobs are queued or active at once, and up to 100 more can wait in the flex queue.</td></tr>
+            <tr><td>Schedulable</td><td>Work that must start at a set time.</td><td>Synchronous limits apply to the scheduled <code>execute</code> itself. Up to 100 classes can be scheduled, and a Developer Edition org allows 5.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>What asynchronous buys you, and what it does not</h2>
+      <p>An asynchronous job runs in its own transaction, so the limits of the transaction that queued it do not carry over. Some limits are also higher, and in a Batch they reset for every call to <code>execute</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Limit</th><th>Synchronous</th><th>Asynchronous</th></tr></thead>
+          <tbody>
+            <tr><td>SOQL queries</td><td>100</td><td>200</td></tr>
+            <tr><td>CPU time</td><td>10 seconds</td><td>60 seconds</td></tr>
+            <tr><td>Heap (Winter '27)</td><td>10 MB</td><td>25 MB</td></tr>
+            <tr><td>DML statements</td><td>150</td><td>150</td></tr>
+            <tr><td>Jobs enqueued with <code>System.enqueueJob</code></td><td>50</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Asynchronous is not unlimited. The org also has a daily cap on asynchronous executions: 250,000, or the number of user licenses multiplied by 200, whichever is greater. The heap limits changed in Winter '27, so read them from <code>Limits.getLimitHeapSize()</code> when it matters instead of copying a number from an older article.</p>
+
+      <h2>Try all four</h2>
+      <p>This is a small example you can deploy to a Developer Edition org. The classes use <code>with sharing</code> and user-mode queries, which is the default behaviour from API version 67.0.</p>
+      <p class="file-label">FutureDemo.cls</p>
+<pre><code>public with sharing class FutureDemo {
+
+    // Future methods accept only primitives (or collections of primitives)
+    // and return nothing, so there is no job to chain or follow up on.
+    @future
+    public static void log(String label) {
+        System.debug(LoggingLevel.INFO, &#x27;future ran: &#x27; + label);
+    }
+}</code></pre>
+<p class="file-label">AccountCountJob.cls</p>
+<pre><code>public with sharing class AccountCountJob implements Queueable, Finalizer {
+
+    private final String label;
+
+    public AccountCountJob(String label) {
+        this.label = label;
+    }
+
+    // Queueable: can hold complex state, returns a job ID, and can chain.
+    public void execute(QueueableContext ctx) {
+        System.attachFinalizer(this);
+        Integer total = [SELECT COUNT() FROM Account WITH USER_MODE];
+        System.debug(LoggingLevel.INFO, &#x27;queueable &#x27; + label + &#x27;: &#x27; + total + &#x27; accounts&#x27;);
+    }
+
+    // Finalizer: runs after the job ends, even if it failed with an unhandled exception.
+    public void execute(FinalizerContext fc) {
+        System.debug(LoggingLevel.INFO, &#x27;finalizer result: &#x27; + fc.getResult());
+        if (fc.getResult() == ParentJobResult.UNHANDLED_EXCEPTION) {
+            System.debug(LoggingLevel.ERROR, &#x27;job failed: &#x27; + fc.getException().getMessage());
+        }
+    }
+}</code></pre>
+<p class="file-label">AccountBatch.cls</p>
+<pre><code>public with sharing class AccountBatch implements Database.Batchable&lt;SObject&gt;, Database.Stateful {
+
+    // Stateful keeps this value between execute() calls.
+    private Integer processed = 0;
+
+    public Database.QueryLocator start(Database.BatchableContext bc) {
+        return Database.getQueryLocator([SELECT Id, Name FROM Account]);
+    }
+
+    // Each call to execute() is its own transaction with its own governor limits.
+    public void execute(Database.BatchableContext bc, List&lt;Account&gt; scope) {
+        processed += scope.size();
+    }
+
+    public void finish(Database.BatchableContext bc) {
+        System.debug(LoggingLevel.INFO, &#x27;batch finished, processed &#x27; + processed + &#x27; accounts&#x27;);
+    }
+}</code></pre>
+<p class="file-label">NightlyJob.cls</p>
+<pre><code>public with sharing class NightlyJob implements Schedulable {
+
+    // A scheduled job should only start the real work.
+    // Synchronous limits apply to the scheduled execute() itself.
+    public void execute(SchedulableContext sc) {
+        Database.executeBatch(new AccountBatch(), 200);
+    }
+}</code></pre>
+
+      <p>The Queueable attaches a <strong>transaction finalizer</strong>. A finalizer runs when the job ends, whether it succeeded or failed with an unhandled exception, so it is the place for logging, cleanup or a retry. Only one finalizer can be attached to a job, and a failed Queueable can be re-enqueued by its finalizer up to five times in a row, so retries are bounded.</p>
+      <p>Then start all four from Execute Anonymous:</p>
+<pre><code>FutureDemo.log('hello');
+Id queueableId = System.enqueueJob(new AccountCountJob('demo'));
+Id batchId = Database.executeBatch(new AccountBatch(), 200);
+Id scheduledId = System.schedule('Async demo nightly', '0 0 2 * * ?', new NightlyJob());</code></pre>
+
+      <figure class="diagram shot">
+        <img src="images/async-jobs.png" alt="Terminal output of a SOQL query on AsyncApexJob showing the Future, Queueable and BatchApex jobs as Completed and the ScheduledApex job as Aborted." loading="lazy">
+        <figcaption>The jobs in <code>AsyncApexJob</code> after the run. The highlighted rows are the four tools. The batch shows 2 of 2 items because the org has two accounts, and the scheduled job shows Aborted because I cancelled it before 2 AM. The other rows are earlier test runs.</figcaption>
+      </figure>
+
+      <h2>Design rules that hold up</h2>
+      <ul>
+        <li><strong>Make jobs idempotent.</strong> A job can be retried, so running it twice must not double-count or duplicate records.</li>
+        <li><strong>Never enqueue inside a loop.</strong> Collect the work, then enqueue once. The limit of 1 job from an asynchronous context makes this the first thing to break.</li>
+        <li><strong>Let the schedule start the work, not do it.</strong> A scheduled class has the synchronous limits, so it should call <code>Database.executeBatch</code> or enqueue a Queueable.</li>
+        <li><strong>Test it properly.</strong> Wrap the code under test in <code>Test.startTest()</code> and <code>Test.stopTest()</code>, because asynchronous work queued in between runs when <code>stopTest</code> is called.</li>
+        <li><strong>Prefer events for decoupling.</strong> When the point is that the user should not wait, a platform event or an asynchronous Flow path can do the same job with less code.</li>
+      </ul>
+
+      <h2>Sources</h2>
+      <ul class="sources">
+        <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_async_overview.htm">Asynchronous Apex, Apex Developer Guide</a></li>
+        <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexref/apex_transaction_finalizers.htm">Transaction Finalizers, Apex Developer Guide</a></li>
+        <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_limits_intro.htm">Execution Governors and Limits, Apex Developer Guide</a></li>
+        <li><a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release">The Salesforce Developer's Guide to the Winter '27 Release</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p>&copy; <span id="year">2026</span> Ambika Mishra</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/ambika-mishra23">LinkedIn</a>
+        <a href="https://github.com/ambi-ka23">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>
